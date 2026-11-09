@@ -1,7 +1,5 @@
 # TinySHM: Vibration-Based Structural Damage Detection on an ARM Cortex-M3
 
-[![Dashboard](https://github.com/HalcyonVector/TinySHM/actions/workflows/pages.yml/badge.svg)](https://github.com/HalcyonVector/TinySHM/actions/workflows/pages.yml)
-
 Flick a steel cantilever beam and an LPC1768 (ARM Cortex-M3, no FPU) tells you what is wrong with it: healthy, added mass, loose joint or loose support, plus a 0 to 100 health score, a change alarm and an "unknown fault" flag. An MPU6050 accelerometer records the free vibration at 100 Hz, the board runs its own FFT and damping estimate, and a decision tree, k-nearest neighbours and a 5-8-4 neural network trained on a laptop run on the chip as plain C. Pressing **C** on the keypad and flicking ten times sets the healthy baseline, so the same model works on a new board or a re-assembled beam without retraining. Everything fits in about 21 KB of flash, inside the free Keil 32 KB limit.
 
 > **Live demo:** [halcyonvector.github.io/TinySHM](https://halcyonvector.github.io/TinySHM/): the lab dashboard replaying real recorded flicks (calibration, coin, loose joints), served from GitHub Pages. No board needed.
