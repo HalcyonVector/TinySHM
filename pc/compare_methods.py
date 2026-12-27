@@ -11,15 +11,16 @@ Writes results/<set>/method_comparison.png and method_comparison.json.
 
 import json
 import sys
+
+import matplotlib
 import numpy as np
 import pandas as pd
-import matplotlib
 
 matplotlib.use("Agg")
+import freq_methods as fm
 import matplotlib.pyplot as plt
 from config import DATA, RESULTS
 from features import load_raw
-import freq_methods as fm
 
 METHODS = [
     ("FFT peak bin", lambda a: fm.fft_peak(a, False)),

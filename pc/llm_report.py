@@ -18,8 +18,9 @@ import json
 import os
 import urllib.request
 from datetime import date
+
 import pandas as pd
-from config import DATA, RESULTS, UNSAFE_HEALTH, TRAIN_EXCLUDE
+from config import DATA, RESULTS, TRAIN_EXCLUDE, UNSAFE_HEALTH
 
 SYSTEM = (
     "You are a structural health monitoring engineer. Write a short inspection report "

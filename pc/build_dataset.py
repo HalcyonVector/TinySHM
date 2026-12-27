@@ -6,10 +6,11 @@ Writes data/<set>_features.csv
 """
 
 import csv
-import sys
-from config import DATA, FEATURES, DAMAGE_LEVEL
-from features import extract, load_raw, normalize
 import statistics
+import sys
+
+from config import DAMAGE_LEVEL, DATA, FEATURES
+from features import extract, load_raw, normalize
 
 
 def session_days():

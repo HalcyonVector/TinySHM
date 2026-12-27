@@ -1,11 +1,12 @@
 """Python twin of the board's classify.c: raw flick -> result dict.
 Uses the models saved by train.py (results/<set>/models.pkl)."""
 
-import pickle
-import numpy as np
-from config import RESULTS, CLASSES, FEATURES, UNSAFE_HEALTH, BASE
-from features import extract, normalize
 import json
+import pickle
+
+import numpy as np
+from config import BASE, CLASSES, FEATURES, RESULTS, UNSAFE_HEALTH
+from features import extract, normalize
 
 
 class Predictor:

@@ -15,8 +15,9 @@ Usage:  python pc/simulate.py            (training set, ~130 flicks)
 
 import argparse
 import math
+
 import numpy as np
-from config import FS, N, COUNTS_PER_G, ADC_MAX, ZERO_G, DATA
+from config import ADC_MAX, COUNTS_PER_G, DATA, FS, ZERO_G, N
 
 F0 = 7.0  # healthy two-ruler beam, 35 cm free length (estimate)
 ZETA0 = 0.008  # healthy damping ratio

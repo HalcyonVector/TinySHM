@@ -6,8 +6,9 @@ compute the same features. If you change one, change the other and rerun
 """
 
 import math
+
 import numpy as np
-from config import FS, N, COUNTS_PER_G, F_LO, F_HI, PEAK_HALF_WIDTH_HZ, ENV_WIN
+from config import COUNTS_PER_G, ENV_WIN, F_HI, F_LO, FS, PEAK_HALF_WIDTH_HZ, N
 
 
 def extract(adc):

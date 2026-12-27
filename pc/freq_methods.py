@@ -7,8 +7,9 @@ Python twins of freq_fft() and freq_zero_crossing() in board/features.c:
 """
 
 import math
+
 import numpy as np
-from config import FS, N, COUNTS_PER_G, F_LO, F_HI, ZC_BAND_G
+from config import COUNTS_PER_G, F_HI, F_LO, FS, ZC_BAND_G, N
 
 
 def fft_peak(adc, interpolate):

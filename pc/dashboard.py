@@ -14,14 +14,12 @@ Practice without a board:
 import argparse
 import math
 import queue
-import random
 import statistics
 import threading
 import time
 import tkinter as tk
 
 import numpy as np
-
 from config import FS
 from dashboard_web import board_reader, demo_reader
 

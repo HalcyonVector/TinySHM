@@ -11,11 +11,12 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
-from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
-from config import ROOT, DATA, RESULTS, CLASSES, FEATURES, BASE
+from config import BASE, CLASSES, DATA, FEATURES, RESULTS, ROOT
 from features import extract, load_raw, normalize
+from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 
 name = sys.argv[1] if len(sys.argv) > 1 else "sim"
 exe = Path(tempfile.gettempdir()) / ("host_test.exe" if sys.platform == "win32" else "host_test")

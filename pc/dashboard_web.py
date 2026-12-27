@@ -12,8 +12,8 @@ Practice without a board:
 import argparse
 import json
 import math
-import random
 import queue
+import random
 import threading
 import time
 import webbrowser
@@ -21,7 +21,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import numpy as np
-
 from config import FS
 from features import extract
 from logger import open_serial, parse_lines

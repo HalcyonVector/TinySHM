@@ -1,7 +1,8 @@
 """Write the trained models into board/model.h as plain C arrays and ifs."""
 
 from datetime import datetime
-from config import BOARD, CLASSES, FEATURES, BASE
+
+from config import BASE, BOARD, CLASSES, FEATURES
 
 
 def num(v):
@@ -58,13 +59,13 @@ def write_model_h(scaler, tree, mlp, knn_damage, Xs, y, h_mean, h_std, change_th
     s.append("static int tree_predict(const float *f)\n{\n" + tree_code(tree) + "\n}\n")
     s.append("/* Neural network: hidden = relu(W1 * x + b1), out = W2 * hidden + b2 */")
     s.append(
-        f"static const float NN_W1[N_HIDDEN][N_FEAT] = {{\n"
+        "static const float NN_W1[N_HIDDEN][N_FEAT] = {\n"
         + ",\n".join(f"    {{{arr(W1[:, j])}}}" for j in range(H))
         + "\n};"
     )
     s.append(f"static const float NN_B1[N_HIDDEN] = {{{arr(b1)}}};")
     s.append(
-        f"static const float NN_W2[N_CLASS][N_HIDDEN] = {{\n"
+        "static const float NN_W2[N_CLASS][N_HIDDEN] = {\n"
         + ",\n".join(f"    {{{arr(W2[:, k])}}}" for k in range(nc))
         + "\n};"
     )

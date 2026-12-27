@@ -17,22 +17,23 @@ What it trains:
 import json
 import pickle
 import sys
+
+import matplotlib
 import numpy as np
 import pandas as pd
-import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from sklearn.preprocessing import StandardScaler
-from sklearn.tree import DecisionTreeClassifier
+from config import CLASSES, DATA, FEATURES, RESULTS, TRAIN_EXCLUDE, UNSAFE_HEALTH
+from export_c import write_model_h
+from sklearn.linear_model import Ridge
+from sklearn.metrics import confusion_matrix, mean_absolute_error
+from sklearn.model_selection import KFold, RepeatedStratifiedKFold, StratifiedKFold, cross_val_predict, cross_val_score
 from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 from sklearn.neural_network import MLPClassifier
-from sklearn.linear_model import Ridge
 from sklearn.pipeline import make_pipeline
-from sklearn.model_selection import RepeatedStratifiedKFold, cross_val_predict, cross_val_score, StratifiedKFold, KFold
-from sklearn.metrics import confusion_matrix, mean_absolute_error
-from config import DATA, RESULTS, CLASSES, FEATURES, UNSAFE_HEALTH, TRAIN_EXCLUDE
-from export_c import write_model_h
+from sklearn.preprocessing import StandardScaler
+from sklearn.tree import DecisionTreeClassifier
 
 # Categorical palette, fixed order (one colour + marker per class)
 COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]

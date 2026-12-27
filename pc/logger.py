@@ -24,8 +24,9 @@ import argparse
 import csv
 import time
 from datetime import datetime
+
 import numpy as np
-from config import DATA, N, CLASSES, FEATURES
+from config import CLASSES, DATA, FEATURES, N
 
 LABELS = CLASSES + ["test"]  # "test" = unknown condition, for demos
 
@@ -116,7 +117,8 @@ class RawPort:
         print("  " + " ".join((out.stdout + out.stderr).split())[:200])
         self.fh = open("\\\\.\\" + port, "rb", buffering=0)
         try:  # release DTR and RTS: they hold the board in reset
-            import ctypes, msvcrt
+            import ctypes
+            import msvcrt
 
             h = msvcrt.get_osfhandle(self.fh.fileno())
             ctypes.windll.kernel32.EscapeCommFunction(h, 6)  # CLRDTR
@@ -189,7 +191,6 @@ def calibration_log(ser, args, n=10):
     """Show each calibration flick (not saved): frequency, damping, amplitude.
     The board does the baseline itself; this shows what it is learning from."""
     from features import extract
-    from config import FEATURES
 
     if ser is not None:
         ser.reset_input_buffer()
@@ -362,7 +363,7 @@ def setup_check(ser, args, folder, log, predictor, n=5):
     their frequency with the healthy flicks already saved."""
     before = sorted(folder.glob("healthy__0__*.txt"))
     ref = mean_f1(before)
-    print(f"\n=== SETUP CHECK: beam rebuilt? Set it up HEALTHY (clamp tight, 3 clips, no coin).")
+    print("\n=== SETUP CHECK: beam rebuilt? Set it up HEALTHY (clamp tight, 3 clips, no coin).")
     print(f"    {n} healthy flicks; earlier healthy flicks ring at {ref:.2f} Hz.")
     ans = (
         input(

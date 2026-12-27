@@ -5,7 +5,6 @@ recorded flicks (no board needed). Writes pages/index.html.
 
 import json
 import re
-from pathlib import Path
 
 from config import DATA, ROOT
 from dashboard_web import PAGE, packet
