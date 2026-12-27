@@ -4,6 +4,7 @@ This is a line-by-line twin of board/features.c, so the PC and the board
 compute the same features. If you change one, change the other and rerun
 `python pc/check_c_parity.py`.
 """
+
 import math
 import numpy as np
 from config import FS, N, COUNTS_PER_G, F_LO, F_HI, PEAK_HALF_WIDTH_HZ, ENV_WIN
@@ -26,22 +27,22 @@ def extract(adc):
     k_hi = int(math.floor(F_HI / df))
 
     # 3. Peak frequency with parabolic interpolation between bins
-    kp = k_lo + int(np.argmax(mag[k_lo:k_hi + 1]))
+    kp = k_lo + int(np.argmax(mag[k_lo : k_hi + 1]))
     a, b, c = mag[kp - 1], mag[kp], mag[kp + 1]
     den = a - 2 * b + c
     delta = 0.5 * (a - c) / den if den != 0 else 0.0
     f1 = (kp + delta) * df
 
     # 4. Energy ratio: how much of the vibration is NOT the main peak (rattle, harmonics)
-    p = mag ** 2
+    p = mag**2
     hw = int(round(PEAK_HALF_WIDTH_HZ / df))
-    total = p[k_lo:k_hi + 1].sum()
-    main = p[max(k_lo, kp - hw):min(k_hi, kp + hw) + 1].sum()
+    total = p[k_lo : k_hi + 1].sum()
+    main = p[max(k_lo, kp - hw) : min(k_hi, kp + hw) + 1].sum()
     energy_ratio = float((total - main) / total) if total > 0 else 0.0
 
     # 5. Envelope: RMS in 0.25 s windows, then fit a straight line to log(RMS)
     nwin = N // ENV_WIN
-    rms = np.sqrt((x[:nwin * ENV_WIN].reshape(nwin, ENV_WIN) ** 2).mean(axis=1))
+    rms = np.sqrt((x[: nwin * ENV_WIN].reshape(nwin, ENV_WIN) ** 2).mean(axis=1))
     i0 = int(np.argmax(rms))
     rmax = rms[i0]
     i_end = i0
@@ -50,7 +51,7 @@ def extract(adc):
     if i_end - i0 < 2:
         i_end = min(nwin - 1, i0 + 2)
     t = np.arange(i0, i_end + 1) * (ENV_WIN / FS)
-    y = np.log(np.maximum(rms[i0:i_end + 1], 1e-6))
+    y = np.log(np.maximum(rms[i0 : i_end + 1], 1e-6))
     tm, ym = t.mean(), y.mean()
     slope = ((t - tm) * (y - ym)).sum() / ((t - tm) ** 2).sum()
     sigma = -slope

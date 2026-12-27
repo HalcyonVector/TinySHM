@@ -4,6 +4,7 @@ Compiles board/*.c with gcc on the laptop, runs it on every flick file,
 and compares features and predictions with Python.
 Usage:  python pc/check_c_parity.py sim
 """
+
 import io
 import pickle
 import subprocess
@@ -19,16 +20,29 @@ from features import extract, load_raw, normalize
 name = sys.argv[1] if len(sys.argv) > 1 else "sim"
 exe = Path(tempfile.gettempdir()) / ("host_test.exe" if sys.platform == "win32" else "host_test")
 b = ROOT / "board"
-subprocess.run(["gcc", "-O2", "-Wall", str(b / "host_test.c"), str(b / "features.c"),
-                str(b / "classify.c"), "-lm", "-o", str(exe)], check=True)
+subprocess.run(
+    [
+        "gcc",
+        "-O2",
+        "-Wall",
+        str(b / "host_test.c"),
+        str(b / "features.c"),
+        str(b / "classify.c"),
+        "-lm",
+        "-o",
+        str(exe),
+    ],
+    check=True,
+)
 files = sorted((DATA / name).glob("*.txt"))
-c = pd.read_csv(io.StringIO(subprocess.run([str(exe)] + [str(f) for f in files],
-                                           capture_output=True, text=True, check=True).stdout))
+c = pd.read_csv(
+    io.StringIO(subprocess.run([str(exe)] + [str(f) for f in files], capture_output=True, text=True, check=True).stdout)
+)
 
 m = pickle.load(open(RESULTS / name / "models.pkl", "rb"))
 P = np.array([extract(load_raw(f)) for f in files])
 # the models work on the normalized features; host_test has no calibration, so the trained baseline applies
-Pn = np.array([normalize(p, *BASE)[:len(FEATURES)] for p in P])
+Pn = np.array([normalize(p, *BASE)[: len(FEATURES)] for p in P])
 Ps = m["scaler"].transform(Pn)
 knn = KNeighborsClassifier(3).fit(m["Xs"], m["y"])
 lab = m["damage"] >= 0
@@ -44,8 +58,12 @@ for i, f in enumerate(FEATURES):
     # the board uses 32-bit floats, so tiny values can differ by ~1e-6 in absolute terms
     ok &= rel < 1e-3 or absdiff < 1e-5 or f == "decay_s" and absdiff <= 0.25
 import freq_methods as fm
-for col, fn in [("f_peak", lambda a: fm.fft_peak(a, False)), ("f_interp", lambda a: fm.fft_peak(a, True)),
-                ("f_zc", fm.zero_crossing)]:
+
+for col, fn in [
+    ("f_peak", lambda a: fm.fft_peak(a, False)),
+    ("f_interp", lambda a: fm.fft_peak(a, True)),
+    ("f_zc", fm.zero_crossing),
+]:
     ref = np.array([fn(load_raw(f)) for f in files])
     d = np.max(np.abs(c[col] - ref))
     print(f"  {col:13s} max difference {d:.2e} Hz")

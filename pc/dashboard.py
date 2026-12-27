@@ -10,6 +10,7 @@ works exactly as without it (keys C, B, D, A, F on the keypad).
 Practice without a board:
   py pc/dashboard.py --demo
 """
+
 import argparse
 import math
 import queue
@@ -32,8 +33,8 @@ FONT, MONO = "Bahnschrift", "Consolas"
 
 def mix(c1, c2, t):
     """Blend two #rrggbb colours (t=0 gives c1); used for neon glow halos."""
-    a = [int(c1[i:i + 2], 16) for i in (1, 3, 5)]
-    b = [int(c2[i:i + 2], 16) for i in (1, 3, 5)]
+    a = [int(c1[i : i + 2], 16) for i in (1, 3, 5)]
+    b = [int(c2[i : i + 2], 16) for i in (1, 3, 5)]
     return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(a, b))
 
 
@@ -42,21 +43,28 @@ def glow_line(c, pts, col, width=1, **kw):
         c.create_line(*pts, fill=mix(col, CARD, t), width=width + extra, **kw)
     c.create_line(*pts, fill=col, width=width, **kw)
 
+
 INFO = {
-    "healthy": ("HEALTHY", GREEN,
-                "Beam vibrates like the calibrated baseline.",
-                "No action needed."),
-    "added_mass": ("ADDED MASS", BLUE,
-                   "Extra weight on the beam (the coin). Frequency drops because mass "
-                   "goes up, but stiffness is intact.",
-                   "Safe load. Remove the weight if it is not meant to be there."),
-    "loose_joint": ("LOOSE JOINT", AMBER,
-                    "Binder clips missing between the rulers. The joint is less stiff, "
-                    "so the beam rings lower and loses energy faster.",
-                    "Inspect and re-tighten the joint."),
-    "loose_support": ("LOOSE SUPPORT", PURPLE,
-                      "Clamp at the table edge is loose (marked by the operator with key B).",
-                      "Tighten the clamp, then press D."),
+    "healthy": ("HEALTHY", GREEN, "Beam vibrates like the calibrated baseline.", "No action needed."),
+    "added_mass": (
+        "ADDED MASS",
+        BLUE,
+        "Extra weight on the beam (the coin). Frequency drops because mass goes up, but stiffness is intact.",
+        "Safe load. Remove the weight if it is not meant to be there.",
+    ),
+    "loose_joint": (
+        "LOOSE JOINT",
+        AMBER,
+        "Binder clips missing between the rulers. The joint is less stiff, "
+        "so the beam rings lower and loses energy faster.",
+        "Inspect and re-tighten the joint.",
+    ),
+    "loose_support": (
+        "LOOSE SUPPORT",
+        PURPLE,
+        "Clamp at the table edge is loose (marked by the operator with key B).",
+        "Tighten the clamp, then press D.",
+    ),
 }
 
 
@@ -70,8 +78,7 @@ class Card(tk.Frame):
         bar = tk.Frame(self, bg=CARD)
         bar.pack(fill="x", padx=12, pady=(8, 2))
         tk.Frame(bar, bg=BLUE, width=3, height=14).pack(side="left", padx=(0, 8))
-        tk.Label(bar, text=" ".join(title.upper()), fg=BLUE, bg=CARD,
-                 font=(FONT, 9, "bold")).pack(side="left")
+        tk.Label(bar, text=" ".join(title.upper()), fg=BLUE, bg=CARD, font=(FONT, 9, "bold")).pack(side="left")
         tk.Frame(bar, bg=EDGE, height=1).pack(side="left", fill="x", expand=True, padx=(10, 0))
 
 
@@ -92,12 +99,22 @@ class Dashboard:
         self.dot = tk.Canvas(head, width=18, height=18, bg=BG, highlightthickness=0)
         self.dot.pack(side="left", padx=(0, 8), pady=(6, 0))
         tk.Label(head, text="T I N Y S H M", fg=BLUE, bg=BG, font=(FONT, 22, "bold")).pack(side="left")
-        tk.Label(head, text="   //  STRUCTURAL INTEGRITY MONITOR   [ LPC1768 \u00b7 MPU6050 \u00b7 EDGE ML ]",
-                 fg=MUTED, bg=BG, font=(FONT, 11)).pack(side="left", pady=(8, 0))
+        tk.Label(
+            head,
+            text="   //  STRUCTURAL INTEGRITY MONITOR   [ LPC1768 \u00b7 MPU6050 \u00b7 EDGE ML ]",
+            fg=MUTED,
+            bg=BG,
+            font=(FONT, 11),
+        ).pack(side="left", pady=(8, 0))
         self.clock = tk.Label(head, text="", fg=BLUE, bg=BG, font=(MONO, 12))
         self.clock.pack(side="right", padx=(10, 0))
-        self.pill = tk.Label(head, text=("  DEMO  " if source == "demo" else f"  LIVE  {source}  "),
-                             fg=BG, bg=AMBER if source == "demo" else GREEN, font=(FONT, 10, "bold"))
+        self.pill = tk.Label(
+            head,
+            text=("  DEMO  " if source == "demo" else f"  LIVE  {source}  "),
+            fg=BG,
+            bg=AMBER if source == "demo" else GREEN,
+            font=(FONT, 10, "bold"),
+        )
         self.pill.pack(side="right")
 
         body = tk.Frame(root, bg=BG)
@@ -115,8 +132,7 @@ class Dashboard:
         self.gauge.pack(fill="both", expand=True, padx=8)
         self.leds = tk.Canvas(g, bg=CARD, highlightthickness=0, height=40)
         self.leds.pack(fill="x", padx=8)
-        tk.Label(g, text="Board LEDs  (1 LED = 12.5 %)", fg=DIM, bg=CARD,
-                 font=(FONT, 9)).pack(pady=(0, 8))
+        tk.Label(g, text="Board LEDs  (1 LED = 12.5 %)", fg=DIM, bg=CARD, font=(FONT, 9)).pack(pady=(0, 8))
 
         c = Card(body, "Condition")
         c.grid(row=0, column=1, sticky="nsew", padx=6, pady=6)
@@ -126,18 +142,28 @@ class Dashboard:
         self.cls.pack(side="left")
         self.flag = tk.Label(top, text="", fg=BG, bg=CARD, font=(FONT, 10, "bold"))
         self.flag.pack(side="left", padx=12, pady=(6, 0))
-        self.desc = tk.Label(c, text="Press C on the keypad and give 10 flicks to calibrate, then flick the beam.",
-                             fg=TEXT, bg=CARD, font=(FONT, 11), justify="left", anchor="w", wraplength=480)
+        self.desc = tk.Label(
+            c,
+            text="Press C on the keypad and give 10 flicks to calibrate, then flick the beam.",
+            fg=TEXT,
+            bg=CARD,
+            font=(FONT, 11),
+            justify="left",
+            anchor="w",
+            wraplength=480,
+        )
         self.desc.pack(fill="x", padx=14, pady=(6, 0))
-        self.action = tk.Label(c, text="", fg=MUTED, bg=CARD, font=(FONT, 10, "italic"),
-                               justify="left", anchor="w", wraplength=480)
+        self.action = tk.Label(
+            c, text="", fg=MUTED, bg=CARD, font=(FONT, 10, "italic"), justify="left", anchor="w", wraplength=480
+        )
         self.action.pack(fill="x", padx=14, pady=(4, 8))
         tk.Label(c, text="MODEL VOTES", fg=MUTED, bg=CARD, font=(FONT, 9, "bold")).pack(anchor="w", padx=14)
         votes = tk.Frame(c, bg=CARD)
         votes.pack(fill="x", padx=10, pady=(4, 10))
         self.votes = {}
-        for i, (k, name) in enumerate([("knn", "kNN  (health)"), ("nn", "Neural net 5-8-4"),
-                                       ("tree", "Decision tree")]):
+        for i, (k, name) in enumerate(
+            [("knn", "kNN  (health)"), ("nn", "Neural net 5-8-4"), ("tree", "Decision tree")]
+        ):
             votes.columnconfigure(i, weight=1, uniform="v")
             box = tk.Frame(votes, bg=BG, highlightbackground=EDGE, highlightthickness=1)
             box.grid(row=0, column=i, sticky="nsew", padx=4)
@@ -149,8 +175,7 @@ class Dashboard:
         m = Card(body, "Vibration features vs baseline")
         m.grid(row=0, column=2, sticky="nsew", padx=6, pady=6)
         self.metric = {}
-        for key, name in [("f1", "Natural frequency f1"), ("z", "Damping ratio  ζ"),
-                          ("count", "Flicks this session")]:
+        for key, name in [("f1", "Natural frequency f1"), ("z", "Damping ratio  ζ"), ("count", "Flicks this session")]:
             row = tk.Frame(m, bg=CARD)
             row.pack(fill="x", padx=14, pady=(6, 2))
             tk.Label(row, text=name, fg=MUTED, bg=CARD, font=(FONT, 10)).pack(anchor="w")
@@ -181,8 +206,7 @@ class Dashboard:
         self.trend.pack(fill="both", expand=True, padx=6, pady=(0, 6))
         e = Card(body, "Event log")
         e.grid(row=2, column=2, sticky="nsew", padx=6, pady=6)
-        self.log = tk.Text(e, bg=CARD, fg=TEXT, bd=0, font=(MONO, 10), height=6,
-                           highlightthickness=0, state="disabled")
+        self.log = tk.Text(e, bg=CARD, fg=TEXT, bd=0, font=(MONO, 10), height=6, highlightthickness=0, state="disabled")
         self.log.pack(fill="both", expand=True, padx=12, pady=(0, 8))
         for name, col in [("ok", GREEN), ("warn", AMBER), ("bad", RED), ("dim", MUTED)]:
             self.log.tag_config(name, foreground=col)
@@ -191,8 +215,13 @@ class Dashboard:
         foot = tk.Frame(root, bg=BG)
         foot.pack(fill="x", padx=18, pady=(2, 10))
         tk.Label(foot, text="KEYPAD", fg=MUTED, bg=BG, font=(FONT, 9, "bold")).pack(side="left")
-        for k, t in [("C", "calibrate (10 flicks = healthy)"), ("B", "mark loose support"),
-                     ("D", "clear mark"), ("A", "teach new fault"), ("F", "LCD page")]:
+        for k, t in [
+            ("C", "calibrate (10 flicks = healthy)"),
+            ("B", "mark loose support"),
+            ("D", "clear mark"),
+            ("A", "teach new fault"),
+            ("F", "LCD page"),
+        ]:
             tk.Label(foot, text=f" {k} ", fg=BG, bg=BLUE, font=(FONT, 9, "bold")).pack(side="left", padx=(14, 4))
             tk.Label(foot, text=t, fg=MUTED, bg=BG, font=(FONT, 9)).pack(side="left")
 
@@ -223,8 +252,17 @@ class Dashboard:
         c.create_line(cx - r, cy, cx + r, cy, fill=GRID)
         c.create_line(cx, cy - r, cx, cy + r, fill=GRID)
         for i in range(10):
-            c.create_arc(cx - r, cy - r, cx + r, cy + r, start=-self.phase + i * 3, extent=3,
-                         style="pieslice", fill=mix(BLUE, CARD, 0.7 + i * 0.03), outline="")
+            c.create_arc(
+                cx - r,
+                cy - r,
+                cx + r,
+                cy + r,
+                start=-self.phase + i * 3,
+                extent=3,
+                style="pieslice",
+                fill=mix(BLUE, CARD, 0.7 + i * 0.03),
+                outline="",
+            )
         # segmented ring: 40 segments over 270 degrees
         hv = self.shown
         col = health_color(hv) if self.r else DIM
@@ -235,17 +273,25 @@ class Dashboard:
             st = 225 - i * 6.75
             seg = mix(col, CARD, 0.0) if on else GRID
             if on:
-                c.create_arc(cx - ro, cy - ro, cx + ro, cy + ro, start=st, extent=-5,
-                             style="arc", outline=mix(col, CARD, 0.75), width=16)
-            c.create_arc(cx - ro, cy - ro, cx + ro, cy + ro, start=st, extent=-5,
-                         style="arc", outline=seg, width=9)
+                c.create_arc(
+                    cx - ro,
+                    cy - ro,
+                    cx + ro,
+                    cy + ro,
+                    start=st,
+                    extent=-5,
+                    style="arc",
+                    outline=mix(col, CARD, 0.75),
+                    width=16,
+                )
+            c.create_arc(cx - ro, cy - ro, cx + ro, cy + ro, start=st, extent=-5, style="arc", outline=seg, width=9)
         for v, lab in ((0, "0"), (40, "40"), (70, "70"), (100, "100")):
             ang = math.radians(225 - v * 2.7)
-            c.create_text(cx + (ro + 18) * math.cos(ang), cy - (ro + 18) * math.sin(ang),
-                          text=lab, fill=DIM, font=(MONO, 8))
+            c.create_text(
+                cx + (ro + 18) * math.cos(ang), cy - (ro + 18) * math.sin(ang), text=lab, fill=DIM, font=(MONO, 8)
+            )
         if self.r:
-            c.create_text(cx, cy - 6, text=f"{hv:.0f}", fill=mix(col, CARD, 0.6),
-                          font=(MONO, int(r / 2.2) + 2, "bold"))
+            c.create_text(cx, cy - 6, text=f"{hv:.0f}", fill=mix(col, CARD, 0.6), font=(MONO, int(r / 2.2) + 2, "bold"))
             c.create_text(cx, cy - 6, text=f"{hv:.0f}", fill=col, font=(MONO, int(r / 2.2), "bold"))
             band = "SAFE" if self.r["health"] >= 70 else "CAUTION" if self.r["health"] >= 40 else "UNSAFE"
             c.create_text(cx, cy + r * 0.42, text=f"% HEALTH  \u00b7  {band}", fill=col, font=(FONT, 9, "bold"))
@@ -295,23 +341,21 @@ class Dashboard:
         x2px = lambda t: L + (t * FS) / (n - 1) * (R - L)
         y2px = lambda v: (T + B) / 2 - v / span * (B - T) / 2
         dur = n / FS
-        self.axes(c, "time (s)", "", [(t, f"{t:g}") for t in range(0, int(dur) + 1, 2)], x2px,
-                  [(y2px(0), "0")])
+        self.axes(c, "time (s)", "", [(t, f"{t:g}") for t in range(0, int(dur) + 1, 2)], x2px, [(y2px(0), "0")])
         idx = np.linspace(0, n - 1, min(n, int(R - L) * 2)).astype(int)
         pts = []
         for i in idx:
             pts += [L + i / (n - 1) * (R - L), y2px(y[i])]
         glow_line(c, pts, BLUE, 1)
-        if self.r:   # decay envelope from the measured damping
+        if self.r:  # decay envelope from the measured damping
             wn, z = 2 * math.pi * self.r["f1"], self.r["damp"]
-            peak = float(np.abs(y[:int(FS)]).max())
+            peak = float(np.abs(y[: int(FS)]).max())
             for sgn in (1, -1):
                 env = []
                 for k in range(0, n, 8):
                     env += [L + k / (n - 1) * (R - L), y2px(sgn * peak * math.exp(-z * wn * k / FS))]
                 c.create_line(*env, fill=AMBER, width=1, dash=(4, 3))
-            c.create_text(R, T + 4, text="- - decay envelope from ζ", fill=AMBER,
-                          font=(FONT, 8), anchor="ne")
+            c.create_text(R, T + 4, text="- - decay envelope from ζ", fill=AMBER, font=(FONT, 8), anchor="ne")
 
     def draw_spec(self):
         c = self.spec
@@ -345,8 +389,9 @@ class Dashboard:
         if self.r:
             x = x2px(self.r["f1"])
             c.create_line(x, T + 14, x, B, fill=TEXT)
-            c.create_text(x + 4, T + 14, text=f"f1 {self.r['f1']:.2f} Hz", fill=TEXT,
-                          font=(FONT, 8, "bold"), anchor="nw")
+            c.create_text(
+                x + 4, T + 14, text=f"f1 {self.r['f1']:.2f} Hz", fill=TEXT, font=(FONT, 8, "bold"), anchor="nw"
+            )
 
     def draw_trend(self):
         c = self.trend
@@ -354,7 +399,11 @@ class Dashboard:
         w, h = c.winfo_width(), c.winfo_height()
         L, R, T, B = 44, w - 10, 28, h - 24
         y2px = lambda v: B - v / 100 * (B - T)
-        for lo, hi, col in [(0, 40, mix(RED, CARD, 0.9)), (40, 70, mix(AMBER, CARD, 0.92)), (70, 100, mix(GREEN, CARD, 0.93))]:
+        for lo, hi, col in [
+            (0, 40, mix(RED, CARD, 0.9)),
+            (40, 70, mix(AMBER, CARD, 0.92)),
+            (70, 100, mix(GREEN, CARD, 0.93)),
+        ]:
             c.create_rectangle(L, y2px(hi), R, y2px(lo), fill=col, outline="")
         for v in (0, 40, 70, 100):
             c.create_line(L, y2px(v), R, y2px(v), fill=GRID)
@@ -427,8 +476,9 @@ class Dashboard:
         big.config(text=str(self.count))
         if r is None:
             self.cls.config(text="CALIBRATING", fg=MUTED)
-            self.desc.config(text="Flick received without a result. The board is taking its 10 healthy "
-                                  "baseline flicks (key C).")
+            self.desc.config(
+                text="Flick received without a result. The board is taking its 10 healthy baseline flicks (key C)."
+            )
             self.add_event(f"#{self.count}  raw flick (calibration)", "dim")
             self.draw_wave()
             self.draw_spec()

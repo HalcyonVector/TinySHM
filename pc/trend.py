@@ -8,11 +8,13 @@ Usage:  python pc/trend.py real --fault loose_support --upto 2
         (use only steps 0..2 to predict, then check against step 3 if you recorded it)
 Writes results/<set>/trend.png and trend.json
 """
+
 import argparse
 import json
 import numpy as np
 import pandas as pd
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from config import DATA, RESULTS, UNSAFE_HEALTH
@@ -37,10 +39,14 @@ def main():
 
     slope, intercept = np.polyfit(fit.step, fit["mean"], 1)
     cross = (UNSAFE_HEALTH - intercept) / slope if slope < 0 else float("inf")
-    out = {"fault": args.fault, "fitted_steps": fit.step.tolist(),
-           "health_per_step": dict(zip(per_step.step.astype(int).astype(str), per_step["mean"].round(1))),
-           "slope_per_step": round(float(slope), 2), "intercept": round(float(intercept), 1),
-           "predicted_unsafe_step": round(float(cross), 2)}
+    out = {
+        "fault": args.fault,
+        "fitted_steps": fit.step.tolist(),
+        "health_per_step": dict(zip(per_step.step.astype(int).astype(str), per_step["mean"].round(1))),
+        "slope_per_step": round(float(slope), 2),
+        "intercept": round(float(intercept), 1),
+        "predicted_unsafe_step": round(float(cross), 2),
+    }
     print(f"health drops {-slope:.1f} points per step; predicted UNSAFE at step {cross:.2f}")
 
     res = RESULTS / args.set
@@ -48,14 +54,31 @@ def main():
     (res / "trend.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
 
     fig, ax = plt.subplots(figsize=(6.0, 4.0), dpi=150)
-    ax.scatter(d.step + np.random.default_rng(0).normal(0, 0.04, len(d)), d.health,
-               s=14, c=BLUE, alpha=0.35, edgecolors="none", zorder=2, label="Each flick")
-    ax.scatter(per_step.step, per_step["mean"], s=46, c=BLUE, edgecolors="white",
-               linewidths=1.2, zorder=4, label="Average per step")
+    ax.scatter(
+        d.step + np.random.default_rng(0).normal(0, 0.04, len(d)),
+        d.health,
+        s=14,
+        c=BLUE,
+        alpha=0.35,
+        edgecolors="none",
+        zorder=2,
+        label="Each flick",
+    )
+    ax.scatter(
+        per_step.step,
+        per_step["mean"],
+        s=46,
+        c=BLUE,
+        edgecolors="white",
+        linewidths=1.2,
+        zorder=4,
+        label="Average per step",
+    )
     xmax = max(per_step.step.max(), cross if np.isfinite(cross) else 0) + 0.5
     xs = np.linspace(0, xmax, 50)
-    ax.plot(xs, intercept + slope * xs, color=INK2, linestyle="--", linewidth=1.2, zorder=3,
-            label="Linear regression trend")
+    ax.plot(
+        xs, intercept + slope * xs, color=INK2, linestyle="--", linewidth=1.2, zorder=3, label="Linear regression trend"
+    )
     ax.axhline(UNSAFE_HEALTH, color="#d03b3b", linewidth=1)
     ax.text(0.02, UNSAFE_HEALTH - 6, "Unsafe line", color=INK2, fontsize=8)
     if np.isfinite(cross):

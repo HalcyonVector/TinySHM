@@ -4,6 +4,7 @@ Usage:  python pc/build_dataset.py sim      (fake data)
         python pc/build_dataset.py real     (your lab recordings)
 Writes data/<set>_features.csv
 """
+
 import csv
 import sys
 from config import DATA, FEATURES, DAMAGE_LEVEL
@@ -14,8 +15,7 @@ import statistics
 def session_days():
     """File name -> lab day, from the time column of the readings log."""
     with open(DATA / "real_log.csv", encoding="utf-8") as fh:
-        return {r["file"].replace("\\", "/").split("/")[-1]: r["time"][:10]
-                for r in csv.DictReader(fh)}
+        return {r["file"].replace("\\", "/").split("/")[-1]: r["time"][:10] for r in csv.DictReader(fh)}
 
 
 def session_baselines(files, days):
@@ -25,8 +25,7 @@ def session_baselines(files, days):
     for p in files:
         if p.stem.split("__")[0] == "healthy":
             raw.setdefault(days.get(p.name, "?"), []).append(extract(load_raw(p)))
-    return {d: tuple(statistics.median(f[i] for f in v) for i in range(5))
-            for d, v in raw.items()}
+    return {d: tuple(statistics.median(f[i] for f in v) for i in range(5)) for d, v in raw.items()}
 
 
 def build(name):
@@ -48,7 +47,7 @@ def build(name):
             feats = extract(load_raw(p))
             if name == "real":
                 feats = normalize(feats, *bases[days.get(p.name, "?")])
-            wr.writerow([p.name, label, step, damage] + [f"{v:.6g}" for v in feats[:len(FEATURES)]])
+            wr.writerow([p.name, label, step, damage] + [f"{v:.6g}" for v in feats[: len(FEATURES)]])
     print(f"{len(files)} flicks -> {out}")
     return out
 

@@ -19,6 +19,7 @@ Saves every flick to data/<set>/<label>__<step>__<id>.txt (set = real, or
 sim_session with --sim) and appends one row per flick to
 data/<set>_log.csv, which trend.py and llm_report.py read.
 """
+
 import argparse
 import csv
 import time
@@ -26,7 +27,7 @@ from datetime import datetime
 import numpy as np
 from config import DATA, N, CLASSES, FEATURES
 
-LABELS = CLASSES + ["test"]   # "test" = unknown condition, for demos
+LABELS = CLASSES + ["test"]  # "test" = unknown condition, for demos
 
 
 def next_id(folder, label, step):
@@ -72,7 +73,8 @@ PLAN = [
 
 
 def open_serial(port, baud):
-    import serial                                  # pip install pyserial
+    import serial  # pip install pyserial
+
     # The lab board's reset/ISP pins are wired to DTR/RTS for Flash Magic.
     # Keep both released so opening the port does not hold the board in reset.
     ser = serial.Serial()
@@ -91,8 +93,10 @@ def open_serial(port, baud):
         except serial.SerialException as e2:
             print(f"  refused again ({e2}); setting the port up with Windows 'mode'")
             ser = RawPort(port, baud)
-    print(f"listening on {port} at {baud} baud. Close Flash Magic first. "
-          "If nothing arrives, press the board's reset switch.")
+    print(
+        f"listening on {port} at {baud} baud. Close Flash Magic first. "
+        "If nothing arrives, press the board's reset switch."
+    )
     return ser
 
 
@@ -102,15 +106,21 @@ class RawPort:
 
     def __init__(self, port, baud):
         import subprocess
-        out = subprocess.run(["mode", port, f"BAUD={baud}", "PARITY=n", "DATA=8", "STOP=1",
-                              "dtr=off", "rts=off"], shell=True, capture_output=True, text=True)
+
+        out = subprocess.run(
+            ["mode", port, f"BAUD={baud}", "PARITY=n", "DATA=8", "STOP=1", "dtr=off", "rts=off"],
+            shell=True,
+            capture_output=True,
+            text=True,
+        )
         print("  " + " ".join((out.stdout + out.stderr).split())[:200])
         self.fh = open("\\\\.\\" + port, "rb", buffering=0)
-        try:                                   # release DTR and RTS: they hold the board in reset
+        try:  # release DTR and RTS: they hold the board in reset
             import ctypes, msvcrt
+
             h = msvcrt.get_osfhandle(self.fh.fileno())
-            ctypes.windll.kernel32.EscapeCommFunction(h, 6)   # CLRDTR
-            ctypes.windll.kernel32.EscapeCommFunction(h, 4)   # CLRRTS
+            ctypes.windll.kernel32.EscapeCommFunction(h, 6)  # CLRDTR
+            ctypes.windll.kernel32.EscapeCommFunction(h, 4)  # CLRRTS
         except Exception as e:
             print("  could not release DTR/RTS:", e)
 
@@ -147,10 +157,12 @@ def flicks_from_serial(port, baud):
 
 def flicks_from_sim(label, step):
     import simulate
+
     rng = np.random.default_rng(int(time.time()))
     while True:
         time.sleep(0.3)
         yield simulate.flick(label, step, rng), None, None
+
 
 # Lab menu (--session): what you set up for each reading, and how it is saved.
 MENU = [
@@ -172,11 +184,13 @@ MENU = [
 def ask_yes(question):
     return input(f"{question} (y/n): ").strip().lower().startswith("y")
 
+
 def calibration_log(ser, args, n=10):
     """Show each calibration flick (not saved): frequency, damping, amplitude.
     The board does the baseline itself; this shows what it is learning from."""
     from features import extract
     from config import FEATURES
+
     if ser is not None:
         ser.reset_input_buffer()
         src = flicks_from_port(ser)
@@ -186,15 +200,19 @@ def calibration_log(ser, args, n=10):
     for k, (adc, _, _) in enumerate(src, 1):
         f = dict(zip(["f1_hz", "damping", "amp_g", "energy_ratio", "decay_s"], extract(adc)))
         rows.append(f)
-        print(f"    calib {k}/{n}: f1={f['f1_hz']:.2f} Hz  damping={f['damping']:.4f}  "
-              f"amp={f['amp_g']:.2f} g  energy={f['energy_ratio']:.2f}")
+        print(
+            f"    calib {k}/{n}: f1={f['f1_hz']:.2f} Hz  damping={f['damping']:.4f}  "
+            f"amp={f['amp_g']:.2f} g  energy={f['energy_ratio']:.2f}"
+        )
         if k >= n:
             break
     f1 = np.array([r["f1_hz"] for r in rows])
     dm = np.array([r["damping"] for r in rows])
     keys = ["f1_hz", "damping", "amp_g", "energy_ratio", "decay_s"]
-    print(f"    baseline from {len(rows)} flicks: f1 median {np.median(f1):.2f} Hz "
-          f"(range {f1.min():.2f} to {f1.max():.2f}), damping median {np.median(dm):.4f}")
+    print(
+        f"    baseline from {len(rows)} flicks: f1 median {np.median(f1):.2f} Hz "
+        f"(range {f1.min():.2f} to {f1.max():.2f}), damping median {np.median(dm):.4f}"
+    )
     input("    Check the LCD says BASELINE SET, then press Enter: ")
     return tuple(float(np.median([r[k] for r in rows])) for k in keys)
 
@@ -207,7 +225,7 @@ def session(args, folder, log, predictor):
             print("    Press C on the keypad, then flick 10 times. Each calibration flick is shown below.")
             base = calibration_log(ser, args)
             if predictor is not None:
-                predictor.base = base     # live answers now use this beam's healthy level
+                predictor.base = base  # live answers now use this beam's healthy level
         while True:
             print("\nChoose the reading you are about to flick:")
             for n, (label, step, what) in enumerate(MENU, 1):
@@ -238,14 +256,14 @@ def main():
     ap.add_argument("--port", help="e.g. COM5 on Windows, /dev/ttyUSB0 on Linux")
     ap.add_argument("--baud", type=int, default=19200)
     ap.add_argument("--label", choices=LABELS)
-    ap.add_argument("--plan", action="store_true",
-                    help="record every condition of BUILD_GUIDE Part 6 in one session")
+    ap.add_argument("--plan", action="store_true", help="record every condition of BUILD_GUIDE Part 6 in one session")
     ap.add_argument("--step", type=int, default=0, help="severity step, see config.DAMAGE_LEVEL")
     ap.add_argument("--count", type=int, default=25)
     ap.add_argument("--sim", action="store_true", help="fake flicks, no board needed")
     ap.add_argument("--file", help="import a saved terminal capture instead of reading the port")
-    ap.add_argument("--session", action="store_true",
-                    help="lab menu: calibrate, add weight, pick a reading, flick, see the answer")
+    ap.add_argument(
+        "--session", action="store_true", help="lab menu: calibrate, add weight, pick a reading, flick, see the answer"
+    )
     ap.add_argument("--model", default=None, help="model set for live answers (default: real if trained, else sim)")
     args = ap.parse_args()
 
@@ -256,9 +274,11 @@ def main():
 
     predictor = None
     from config import RESULTS
+
     model = args.model or ("real" if (RESULTS / "real" / "models.pkl").exists() else "sim")
     if (RESULTS / model / "models.pkl").exists():
         from predict import Predictor
+
         predictor = Predictor(model)
         print(f"live answers from the '{model}' model")
 
@@ -274,19 +294,33 @@ def main():
         src = flicks_from_sim(args.label, args.step)
     elif args.file:
         src = flicks_from_file(args.file)
-        args.count = 10 ** 9                       # take every flick in the file
+        args.count = 10**9  # take every flick in the file
     else:
         src = flicks_from_serial(args.port, args.baud)
-    record(src, args.label, args.step, args.count, folder, log, predictor,
-           show_total=not args.file)
+    record(src, args.label, args.step, args.count, folder, log, predictor, show_total=not args.file)
 
 
 def record(src, label, step, count, folder, log, predictor, show_total=True):
     new_log = not log.exists()
     with open(log, "a", newline="", encoding="utf-8") as fh:
-        cols = (["time", "file", "label", "step"] + FEATURES +
-                ["tree", "nn", "nn_conf", "knn", "health", "change", "novelty",
-                 "changed", "unknown", "unsafe", "board_res", "board_bench"])
+        cols = (
+            ["time", "file", "label", "step"]
+            + FEATURES
+            + [
+                "tree",
+                "nn",
+                "nn_conf",
+                "knn",
+                "health",
+                "change",
+                "novelty",
+                "changed",
+                "unknown",
+                "unsafe",
+                "board_res",
+                "board_bench",
+            ]
+        )
         wr = csv.DictWriter(fh, fieldnames=cols, restval="", extrasaction="ignore")
         if new_log:
             wr.writeheader()
@@ -294,8 +328,12 @@ def record(src, label, step, count, folder, log, predictor, show_total=True):
             i = next_id(folder, label, step)
             path = folder / f"{label}__{step}__{i:03d}.txt"
             np.savetxt(path, adc, fmt="%d")
-            row = {"time": datetime.now().isoformat(timespec="seconds"),
-                   "file": path.name, "label": label, "step": step}
+            row = {
+                "time": datetime.now().isoformat(timespec="seconds"),
+                "file": path.name,
+                "label": label,
+                "step": step,
+            }
             if predictor:
                 row.update(predictor(adc))
             row["board_res"] = board_res or ""
@@ -304,8 +342,9 @@ def record(src, label, step, count, folder, log, predictor, show_total=True):
             fh.flush()
             msg = f"[{k + 1}{'/' + str(count) if show_total else ''}] saved {path.name}"
             if predictor:
-                msg += (f"  f1={row['f1_hz']:.2f} Hz  -> {row['nn'].upper()} "
-                        f"health {row['health']:.0f}%" + ("  UNKNOWN!" if row["unknown"] else ""))
+                msg += f"  f1={row['f1_hz']:.2f} Hz  -> {row['nn'].upper()} health {row['health']:.0f}%" + (
+                    "  UNKNOWN!" if row["unknown"] else ""
+                )
             print(msg)
             if k + 1 >= count:
                 break
@@ -313,6 +352,7 @@ def record(src, label, step, count, folder, log, predictor, show_total=True):
 
 def mean_f1(paths):
     from features import extract, load_raw
+
     f1 = [extract(load_raw(p))[0] for p in paths]
     return float(np.median(f1)) if f1 else float("nan")
 
@@ -324,8 +364,14 @@ def setup_check(ser, args, folder, log, predictor, n=5):
     ref = mean_f1(before)
     print(f"\n=== SETUP CHECK: beam rebuilt? Set it up HEALTHY (clamp tight, 3 clips, no coin).")
     print(f"    {n} healthy flicks; earlier healthy flicks ring at {ref:.2f} Hz.")
-    ans = input("    Press C on the keypad, do the 10 calibration flicks, wait for the LCD,\n"
-                "    then press Enter (s = skip the check): ").strip().lower()
+    ans = (
+        input(
+            "    Press C on the keypad, do the 10 calibration flicks, wait for the LCD,\n"
+            "    then press Enter (s = skip the check): "
+        )
+        .strip()
+        .lower()
+    )
     if ans == "s":
         return
     if ser is not None:
@@ -338,8 +384,10 @@ def setup_check(ser, args, folder, log, predictor, n=5):
     diff = abs(now - ref) / ref * 100
     print(f"    today {now:.2f} Hz vs earlier {ref:.2f} Hz ({diff:.0f}% apart)")
     if diff > 5:
-        print("    More than 5% off: check the clamp is tight, ruler A sits on its marks,\n"
-              "    ruler B overlap is 5 cm and the sensor is 2 cm from the tip. Then rerun.")
+        print(
+            "    More than 5% off: check the clamp is tight, ruler A sits on its marks,\n"
+            "    ruler B overlap is 5 cm and the sensor is 2 cm from the tip. Then rerun."
+        )
     else:
         print("    Matches. Carry on.")
 
@@ -358,14 +406,20 @@ def run_plan(args, folder, log, predictor):
                 continue
             print(f"\n=== {what}")
             print(f"    {left} flicks to record ({have} already saved).")
-            ans = input("    Set it up, wait until the LCD shows 'Flick the ruler' or a result,\n"
-                        "    then press Enter (s = skip, q = quit): ").strip().lower()
+            ans = (
+                input(
+                    "    Set it up, wait until the LCD shows 'Flick the ruler' or a result,\n"
+                    "    then press Enter (s = skip, q = quit): "
+                )
+                .strip()
+                .lower()
+            )
             if ans == "q":
                 break
             if ans == "s":
                 continue
             if ser is not None:
-                ser.reset_input_buffer()           # drop anything the setup itself triggered
+                ser.reset_input_buffer()  # drop anything the setup itself triggered
                 src = flicks_from_port(ser)
             else:
                 src = flicks_from_sim(label, step)
@@ -374,6 +428,7 @@ def run_plan(args, folder, log, predictor):
     finally:
         if ser is not None:
             ser.close()
+
 
 if __name__ == "__main__":
     main()

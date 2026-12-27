@@ -13,12 +13,14 @@ What it trains:
   6. Change detector       (z-score distance from the healthy baseline)
   7. Novelty detector      (distance to nearest known flick -> "UNKNOWN")
 """
+
 import json
 import pickle
 import sys
 import numpy as np
 import pandas as pd
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.preprocessing import StandardScaler
@@ -36,8 +38,12 @@ from export_c import write_model_h
 COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
 MARKERS = ["o", "s", "^", "D"]
 INK, INK2, GRID = "#1f1f1e", "#5f5e58", "#e4e3dd"
-NICE = {"healthy": "Healthy", "loose_support": "Loose support",
-        "loose_joint": "Loose joint", "added_mass": "Added mass (coin)"}
+NICE = {
+    "healthy": "Healthy",
+    "loose_support": "Loose support",
+    "loose_joint": "Loose joint",
+    "added_mass": "Added mass (coin)",
+}
 
 
 def style(ax):
@@ -56,15 +62,15 @@ def models():
         "Decision tree": DecisionTreeClassifier(max_depth=3, random_state=0),
         "kNN (k=3)": make_pipeline(StandardScaler(), KNeighborsClassifier(3)),
         "Neural net (5-8-4)": make_pipeline(
-            StandardScaler(),
-            MLPClassifier((8,), max_iter=4000, alpha=1e-3, random_state=0)),
+            StandardScaler(), MLPClassifier((8,), max_iter=4000, alpha=1e-3, random_state=0)
+        ),
     }
 
 
 def main(name):
     full = pd.read_csv(DATA / f"{name}_features.csv")
     key = full.label + ":" + full.step.astype(str)
-    excl = TRAIN_EXCLUDE if name == "real" else set()      # simulated steps are all visible
+    excl = TRAIN_EXCLUDE if name == "real" else set()  # simulated steps are all visible
     held = full[key.isin(excl) | (full.label == "test")].reset_index(drop=True)
     df = full[full.label.isin(CLASSES) & ~key.isin(excl)].reset_index(drop=True)
     X = df[FEATURES].to_numpy()
@@ -82,7 +88,7 @@ def main(name):
         acc[label] = float(cross_val_score(m, Xm, y, cv=cv).mean())
         pred = cross_val_predict(m, Xm, y, cv=StratifiedKFold(n_splits, shuffle=True, random_state=0))
         cms[label] = confusion_matrix(y, pred, labels=range(len(CLASSES)))
-        print(f"  {label:26s} accuracy {acc[label]*100:5.1f} %")
+        print(f"  {label:26s} accuracy {acc[label] * 100:5.1f} %")
 
     # ---- final models on all data (these go to the board) ----
     scaler = StandardScaler().fit(X)
@@ -99,8 +105,7 @@ def main(name):
     kf = KFold(5, shuffle=True, random_state=0)
     health_true = 100 * (1 - damage[dm])
     health_mae = {}
-    for label, reg in [("Linear regression", Ridge(alpha=1.0)),
-                       ("kNN regression (k=3)", KNeighborsRegressor(3))]:
+    for label, reg in [("Linear regression", Ridge(alpha=1.0)), ("kNN regression (k=3)", KNeighborsRegressor(3))]:
         p = cross_val_predict(reg, Xs[dm], damage[dm], cv=kf)
         hp = np.clip(100 * (1 - p), 0, 100)
         health_mae[label] = float(mean_absolute_error(health_true, hp))
@@ -127,9 +132,11 @@ def main(name):
         U = pd.read_csv(up)[FEATURES].to_numpy()
         Us = scaler.transform(U)
         nn_u = np.linalg.norm(Us[:, None] - Xs[None], axis=2).min(1)
-        unseen = {"flicks": len(U),
-                  "flagged_unknown": int((nn_u > novelty_thr).sum()),
-                  "flagged_changed": int((zdist(U) > change_thr).sum())}
+        unseen = {
+            "flicks": len(U),
+            "flagged_unknown": int((nn_u > novelty_thr).sum()),
+            "flagged_changed": int((zdist(U) > change_thr).sum()),
+        }
         print(f"  Unseen faults flagged UNKNOWN: {unseen['flagged_unknown']}/{len(U)}")
 
     # flicks kept out of training: "test" re-checks of the healthy beam, and
@@ -146,7 +153,8 @@ def main(name):
                 "nn_says": {CLASSES[k]: int((pn[i] == k).sum()) for k in np.unique(pn[i])},
                 "flagged_changed": int((hz[i] > change_thr).sum()),
                 "f1_hz_median": round(float(np.median(H[i, 0])), 3),
-                "damping_median": round(float(np.median(H[i, 1])), 4)}
+                "damping_median": round(float(np.median(H[i, 1])), 4),
+            }
             print(f"  Held out {lab}:{step}: {held_out[f'{lab}:{step}']}")
 
     # ---- plots ----
@@ -157,20 +165,25 @@ def main(name):
     plot_confusions(cms, out)
     plot_health(health_true, health_cv, df.label[dm].to_numpy(), out)
 
-    metrics = {"dataset": name, "flicks": len(df), "accuracy": acc,
-               "health_mae_points": health_mae, "change_threshold": change_thr,
-               "novelty_threshold": novelty_thr, "unseen_test": unseen,
-               "held_out": held_out, "train_exclude": sorted(excl),
-               "flicks_per_class": df.label.value_counts().to_dict(),
-               "tree_feature_importance": dict(zip(FEATURES, tree.feature_importances_.round(3).tolist())),
-               "healthy_baseline_mean": dict(zip(FEATURES, h_mean.round(5).tolist()))}
+    metrics = {
+        "dataset": name,
+        "flicks": len(df),
+        "accuracy": acc,
+        "health_mae_points": health_mae,
+        "change_threshold": change_thr,
+        "novelty_threshold": novelty_thr,
+        "unseen_test": unseen,
+        "held_out": held_out,
+        "train_exclude": sorted(excl),
+        "flicks_per_class": df.label.value_counts().to_dict(),
+        "tree_feature_importance": dict(zip(FEATURES, tree.feature_importances_.round(3).tolist())),
+        "healthy_baseline_mean": dict(zip(FEATURES, h_mean.round(5).tolist())),
+    }
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
 
     with open(out / "models.pkl", "wb") as fh:
-        pickle.dump({"scaler": scaler, "tree": tree, "mlp": mlp, "Xs": Xs, "y": y,
-                     "damage": knn_damage}, fh)
-    write_model_h(scaler, tree, mlp, knn_damage, Xs, y, h_mean, h_std,
-                  change_thr, novelty_thr, UNSAFE_HEALTH, name)
+        pickle.dump({"scaler": scaler, "tree": tree, "mlp": mlp, "Xs": Xs, "y": y, "damage": knn_damage}, fh)
+    write_model_h(scaler, tree, mlp, knn_damage, Xs, y, h_mean, h_std, change_thr, novelty_thr, UNSAFE_HEALTH, name)
     print(f"plots + metrics.json in {out}")
 
 
@@ -178,13 +191,26 @@ def plot_scatter(df, out):
     fig, ax = plt.subplots(figsize=(6.4, 4.4), dpi=150)
     for i, c in enumerate(CLASSES):
         s = df[df.label == c]
-        ax.scatter(s.f1_hz, s.damping * 100, s=26, c=COLORS[i], marker=MARKERS[i],
-                   edgecolors="white", linewidths=0.8, label=NICE[c], zorder=3)
+        ax.scatter(
+            s.f1_hz,
+            s.damping * 100,
+            s=26,
+            c=COLORS[i],
+            marker=MARKERS[i],
+            edgecolors="white",
+            linewidths=0.8,
+            label=NICE[c],
+            zorder=3,
+        )
     style(ax)
     ax.set_xlabel("Natural frequency f1 (Hz)", color=INK)
     ax.set_ylabel("Damping ratio (%)", color=INK)
-    ax.set_title("Each condition leaves its own fingerprint:\nfrequency for mass and joints, damping for the support",
-                 color=INK, fontsize=11, loc="left")
+    ax.set_title(
+        "Each condition leaves its own fingerprint:\nfrequency for mass and joints, damping for the support",
+        color=INK,
+        fontsize=11,
+        loc="left",
+    )
     ax.legend(frameon=False, fontsize=9, labelcolor=INK)
     fig.tight_layout()
     fig.savefig(out / "features_f1_vs_damping.png")
@@ -201,8 +227,15 @@ def plot_support_damping(full, out):
     rng = np.random.default_rng(0)
     for k, s in enumerate(steps):
         v = d[d.step == s].damping.to_numpy() * 100
-        ax.scatter(k + rng.normal(0, 0.06, len(v)), v, s=18, alpha=0.6, edgecolors="none",
-                   c=COLORS[0] if s == 0 else COLORS[1], zorder=3)
+        ax.scatter(
+            k + rng.normal(0, 0.06, len(v)),
+            v,
+            s=18,
+            alpha=0.6,
+            edgecolors="none",
+            c=COLORS[0] if s == 0 else COLORS[1],
+            zorder=3,
+        )
         ax.plot([k - 0.25, k + 0.25], [np.median(v)] * 2, color=INK, linewidth=1.6, zorder=4)
     hmax = d[d.step == 0].damping.max() * 100
     ax.axhline(hmax, color=INK2, linewidth=0.8, linestyle="--")
@@ -210,8 +243,7 @@ def plot_support_damping(full, out):
     style(ax)
     ax.set_xticks(range(len(steps)), names)
     ax.set_ylabel("Damping ratio (%)", color=INK)
-    ax.set_title("Loosening the clamp barely moves f1, but damping rises", color=INK,
-                 fontsize=11, loc="left")
+    ax.set_title("Loosening the clamp barely moves f1, but damping rises", color=INK, fontsize=11, loc="left")
     fig.tight_layout()
     fig.savefig(out / "support_damping.png")
     plt.close(fig)
@@ -243,8 +275,15 @@ def plot_confusions(cms, out):
         ax.imshow(cm, cmap="Blues")
         for i in range(cm.shape[0]):
             for j in range(cm.shape[1]):
-                ax.text(j, i, cm[i, j], ha="center", va="center", fontsize=10,
-                        color="white" if cm[i, j] > cm.max() / 2 else INK)
+                ax.text(
+                    j,
+                    i,
+                    cm[i, j],
+                    ha="center",
+                    va="center",
+                    fontsize=10,
+                    color="white" if cm[i, j] > cm.max() / 2 else INK,
+                )
         ax.set_xticks(range(4), short, fontsize=9)
         ax.set_yticks(range(4), short, fontsize=9)
         ax.set_xlabel("Predicted", color=INK2)
@@ -259,8 +298,17 @@ def plot_health(true, pred, labels, out):
     fig, ax = plt.subplots(figsize=(5.2, 4.4), dpi=150)
     for i, c in enumerate(CLASSES):
         m = labels == c
-        ax.scatter(true[m] + np.random.default_rng(i).normal(0, 1.2, m.sum()), pred[m], s=22,
-                   c=COLORS[i], marker=MARKERS[i], edgecolors="white", linewidths=0.8, label=NICE[c], zorder=3)
+        ax.scatter(
+            true[m] + np.random.default_rng(i).normal(0, 1.2, m.sum()),
+            pred[m],
+            s=22,
+            c=COLORS[i],
+            marker=MARKERS[i],
+            edgecolors="white",
+            linewidths=0.8,
+            label=NICE[c],
+            zorder=3,
+        )
     ax.plot([0, 100], [0, 100], color=INK2, linewidth=1, linestyle="--", zorder=2)
     ax.axhline(UNSAFE_HEALTH, color="#d03b3b", linewidth=1, zorder=2)
     ax.text(2, UNSAFE_HEALTH + 2, "Unsafe line", color=INK2, fontsize=8)

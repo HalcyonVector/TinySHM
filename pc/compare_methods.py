@@ -8,20 +8,24 @@ Speed: if the board sent BENCH lines while you logged (data/<set>_log.csv,
 column board_bench), their SysTick timings are averaged too.
 Writes results/<set>/method_comparison.png and method_comparison.json.
 """
+
 import json
 import sys
 import numpy as np
 import pandas as pd
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from config import DATA, RESULTS
 from features import load_raw
 import freq_methods as fm
 
-METHODS = [("FFT peak bin", lambda a: fm.fft_peak(a, False)),
-           ("Interpolated FFT", lambda a: fm.fft_peak(a, True)),
-           ("Zero-crossing", fm.zero_crossing)]
+METHODS = [
+    ("FFT peak bin", lambda a: fm.fft_peak(a, False)),
+    ("Interpolated FFT", lambda a: fm.fft_peak(a, True)),
+    ("Zero-crossing", fm.zero_crossing),
+]
 # RAM each method needs on the board beyond the 1024 samples (2 KB)
 RAM_BYTES = {"FFT peak bin": 8192, "Interpolated FFT": 8192, "Zero-crossing": 0}
 
@@ -37,10 +41,12 @@ def main(name):
         est = np.array([fn(load_raw(f)) for f in files])
         e = est - ref
         errs[label] = np.abs(e)
-        out["methods"][label] = {"mean_abs_error_hz": float(np.mean(np.abs(e))),
-                                 "max_abs_error_hz": float(np.max(np.abs(e))),
-                                 "mean_abs_error_pct": float(np.mean(np.abs(e) / ref) * 100),
-                                 "ram_bytes": RAM_BYTES[label]}
+        out["methods"][label] = {
+            "mean_abs_error_hz": float(np.mean(np.abs(e))),
+            "max_abs_error_hz": float(np.max(np.abs(e))),
+            "mean_abs_error_pct": float(np.mean(np.abs(e) / ref) * 100),
+            "ram_bytes": RAM_BYTES[label],
+        }
 
     log = DATA / f"{name}_log.csv"
     if log.exists():
@@ -54,8 +60,10 @@ def main(name):
     print(f"  {'method':18s} {'mean error':>11s} {'max error':>10s} {'RAM':>7s} {'board time':>11s}")
     for label, m in out["methods"].items():
         t = f"{m['board_time_us'] / 1000:.1f} ms" if "board_time_us" in m else "(board)"
-        print(f"  {label:18s} {m['mean_abs_error_hz']:8.3f} Hz {m['max_abs_error_hz']:7.3f} Hz "
-              f"{m['ram_bytes'] // 1024:4d} KB {t:>11s}")
+        print(
+            f"  {label:18s} {m['mean_abs_error_hz']:8.3f} Hz {m['max_abs_error_hz']:7.3f} Hz "
+            f"{m['ram_bytes'] // 1024:4d} KB {t:>11s}"
+        )
 
     res = RESULTS / name
     res.mkdir(parents=True, exist_ok=True)
@@ -65,8 +73,9 @@ def main(name):
     vals = [out["methods"][l]["mean_abs_error_hz"] * 1000 for l in labels]
     bars = ax.barh(labels, vals, color="#2a78d6", height=0.55)
     for bar, v in zip(bars, vals):
-        ax.text(v * 1.02 + 0.5, bar.get_y() + bar.get_height() / 2, f"{v:.0f} mHz",
-                va="center", color="#1f1f1e", fontsize=9)
+        ax.text(
+            v * 1.02 + 0.5, bar.get_y() + bar.get_height() / 2, f"{v:.0f} mHz", va="center", color="#1f1f1e", fontsize=9
+        )
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
     for s in ("left", "bottom"):

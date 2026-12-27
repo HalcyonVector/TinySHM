@@ -1,5 +1,6 @@
 """Python twin of the board's classify.c: raw flick -> result dict.
 Uses the models saved by train.py (results/<set>/models.pkl)."""
+
 import pickle
 import numpy as np
 from config import RESULTS, CLASSES, FEATURES, UNSAFE_HEALTH, BASE
@@ -17,13 +18,13 @@ class Predictor:
         X = m["scaler"].inverse_transform(m["Xs"])
         self.h_std = X[m["y"] == 0].std(0) + 1e-9
         self.change_thr = met["change_threshold"]
-        self.base = BASE      # set to the calibration median by the logger
+        self.base = BASE  # set to the calibration median by the logger
         self.novelty_thr = met["novelty_threshold"]
 
     def __call__(self, adc):
         m = self.m
         raw = np.array(extract(adc))
-        f = np.array(normalize(raw, *self.base)[:len(FEATURES)])
+        f = np.array(normalize(raw, *self.base)[: len(FEATURES)])
         xs = m["scaler"].transform(f[None])[0]
         d = np.linalg.norm(m["Xs"] - xs, axis=1)
         near = np.argsort(d, kind="stable")[:3]
@@ -35,9 +36,13 @@ class Predictor:
         return {
             **dict(zip(FEATURES, raw.round(5).tolist())),
             "tree": CLASSES[int(m["tree"].predict(f[None])[0])],
-            "nn": CLASSES[int(proba.argmax())], "nn_conf": round(float(proba.max()), 3),
+            "nn": CLASSES[int(proba.argmax())],
+            "nn_conf": round(float(proba.max()), 3),
             "knn": CLASSES[int(knn.argmax())],
-            "health": round(health, 1), "change": round(change, 3), "novelty": round(float(d.min()), 3),
-            "changed": int(change > self.change_thr), "unknown": int(d.min() > self.novelty_thr),
+            "health": round(health, 1),
+            "change": round(change, 3),
+            "novelty": round(float(d.min()), 3),
+            "changed": int(change > self.change_thr),
+            "unknown": int(d.min() > self.novelty_thr),
             "unsafe": int(health < UNSAFE_HEALTH),
         }

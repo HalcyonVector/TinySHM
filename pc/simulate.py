@@ -12,19 +12,23 @@ exactly the format logger.py saves from the real board.
 Usage:  python pc/simulate.py            (training set, ~130 flicks)
         python pc/simulate.py --unseen   (faults the model never saw)
 """
+
 import argparse
 import math
 import numpy as np
 from config import FS, N, COUNTS_PER_G, ADC_MAX, ZERO_G, DATA
 
-F0 = 7.0         # healthy two-ruler beam, 35 cm free length (estimate)
-ZETA0 = 0.008    # healthy damping ratio
+F0 = 7.0  # healthy two-ruler beam, 35 cm free length (estimate)
+ZETA0 = 0.008  # healthy damping ratio
 
 # (class, step, how many flicks)
 PLAN = [
     ("healthy", 0, 30),
-    ("loose_support", 1, 12), ("loose_support", 2, 12), ("loose_support", 3, 10),
-    ("loose_joint", 1, 15), ("loose_joint", 2, 12),
+    ("loose_support", 1, 12),
+    ("loose_support", 2, 12),
+    ("loose_support", 3, 10),
+    ("loose_joint", 1, 15),
+    ("loose_joint", 2, 12),
     ("added_mass", 1, 30),
 ]
 UNSEEN = [("unseen_joint_and_coin", 1, 10), ("unseen_support_and_coin", 1, 10)]
@@ -65,7 +69,7 @@ def flick(cls, step, rng):
     t = np.arange(N) / FS
     w = 2 * math.pi * f
     env = np.exp(-z * w * t)
-    amp = rng.uniform(0.6, 2.4)                       # how hard you flicked, in g
+    amp = rng.uniform(0.6, 2.4)  # how hard you flicked, in g
     x = amp * env * np.sin(w * np.sqrt(1 - z * z) * t)
     # rattle: a loose part knocks twice per cycle -> 2nd harmonic + clicks
     x += rattle * amp * env * np.sin(2 * w * t + rng.uniform(0, 6.28))
@@ -75,7 +79,7 @@ def flick(cls, step, rng):
     # sensor noise and a small tilt offset
     x += rng.normal(0, 0.01, N) + rng.normal(0, 0.02)
     counts = np.round(ZERO_G + x * COUNTS_PER_G)
-    return np.clip(counts, 0, ADC_MAX).astype(int)    # hard flicks clip at the rails
+    return np.clip(counts, 0, ADC_MAX).astype(int)  # hard flicks clip at the rails
 
 
 def main():
@@ -89,7 +93,7 @@ def main():
     for old in out.glob("*.txt"):
         old.unlink()
     total = 0
-    for cls, step, count in (UNSEEN if args.unseen else PLAN):
+    for cls, step, count in UNSEEN if args.unseen else PLAN:
         for i in range(count):
             np.savetxt(out / f"{cls}__{step}__{i:03d}.txt", flick(cls, step, rng), fmt="%d")
             total += 1
